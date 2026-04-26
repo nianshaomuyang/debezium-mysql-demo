@@ -1,0 +1,73 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: debezium-mysql-demo
+  # Redis配置 - 用于存储偏移量和分布式锁
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password:
+      database: 0
+      timeout: 10000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-wait: -1ms
+          max-idle: 8
+          min-idle: 0
+
+# Redisson配置
+redisson:
+  # 分布式锁的Redis key前缀
+  lock:
+    prefix: debezium:lock
+    # 锁的等待时间(秒) - 尝试获取锁的最大等待时间
+    wait-time: 0
+    # 锁的持有时间(秒) - 看门狗会自动续期，无需手动设置leaseTime
+    # 当不设置leaseTime时，Redisson会启用看门狗机制，默认30秒续期一次
+    lease-time: -1
+
+# Debezium配置
+debezium:
+  name: debezium-connector
+  connector:
+    name: mysql-connector
+  database:
+    hostname: localhost
+    port: 3306
+    user: debezium
+    password: debezium
+    dbname: test_db
+    server:
+      # MySQL服务器ID，每个实例必须唯一
+      id: 5400
+      name: test_server
+  # Redis存储配置(替代本地文件存储)
+  redis:
+    # 偏移量存储的Redis key前缀
+    offset-key-prefix: debezium:offset
+    # 数据库历史记录的Redis key前缀
+    history-key-prefix: debezium:history
+    # 元数据存储的Redis key
+    metadata-key: debezium:metadata
+  # 高可用配置
+  ha:
+    # 是否启用高可用模式
+    enabled: true
+    # 主节点健康检查间隔(毫秒)
+    health-check-interval: 5000
+    # 看门狗续期间隔(毫秒) - Redisson默认每10秒续期一次(lockWatchdogTimeout=30s)
+    watchdog-interval: 10000
+  table:
+    include:
+      list: test_db.users,test_db.orders
+  database.include.list: test_db
+
+logging:
+  level:
+    io.debezium: INFO
+    com.example.debezium: DEBUG
+    org.redisson: INFO
